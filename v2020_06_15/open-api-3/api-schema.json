@@ -49037,7 +49037,8 @@
               "approvable",
               "purchase_request_lines",
               "purchase_request_custom_values",
-              "approval_flow_approvers"
+              "approval_flow_approvers",
+              "approval_flow_logs"
             ],
             "properties": {
               "id": {
@@ -49421,6 +49422,45 @@
                       "type": "string",
                       "description": "承認者の承認ステータス",
                       "example": "approved"
+                    }
+                  }
+                }
+              },
+              "approval_flow_logs": {
+                "type": "array",
+                "description": "購買申請の承認履歴",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "action",
+                    "user_id",
+                    "updated_at"
+                  ],
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "description": "操作(apply: 申請, approve: 承認, force_approve: 特権承認, cancel: 取消, reject: 却下, feedback: 差戻し)",
+                      "enum": [
+                        "apply",
+                        "approve",
+                        "force_approve",
+                        "cancel",
+                        "reject",
+                        "feedback"
+                      ],
+                      "example": "approve"
+                    },
+                    "user_id": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 1,
+                      "description": "ユーザーID",
+                      "example": 1
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "description": "更新日時",
+                      "example": "2019-12-17T18:30:24+09:00"
                     }
                   }
                 }
