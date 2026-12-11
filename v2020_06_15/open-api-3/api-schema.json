@@ -49038,7 +49038,8 @@
               "purchase_request_lines",
               "purchase_request_custom_values",
               "approval_flow_approvers",
-              "approval_flow_logs"
+              "approval_flow_logs",
+              "receipt_ids"
             ],
             "properties": {
               "id": {
@@ -49139,6 +49140,20 @@
                 "nullable": true,
                 "description": "再決裁先の購買申請ID",
                 "example": 1
+              },
+              "receipt_ids": {
+                "type": "array",
+                "description": "ファイルボックス（証憑ファイル）ID の配列\n購買申請に添付されているファイルボックスの ID を返します。添付が無い場合は空配列になります。",
+                "example": [
+                  1,
+                  2,
+                  3
+                ],
+                "items": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 1
+                }
               },
               "purchase_request_lines": {
                 "type": "array",
