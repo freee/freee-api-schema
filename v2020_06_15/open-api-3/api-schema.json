@@ -4623,6 +4623,331 @@
         }
       }
     },
+    "/api/1/deals/{id}/renews/bulk_create": {
+      "post": {
+        "operationId": "bulk_create_deal_renews",
+        "summary": "取引（収入・支出）の+更新の一括作成",
+        "description": "1つの作成元から、＋更新をまとめて作成します。作成元が複数あるときは、作成元ごとに呼びます。\n\n### 制約\n- renewsは1〜200件です。\n- 振替先の行（renews[].details）は、リクエスト全体の合計で200本までです。\n\n### 注意点\n- 作成できない＋更新が含まれていた場合、全件失敗となります。\n- 任意の項目はnullを送っても、省略したときと同じに扱います。\n- 2回目を作るときは、返ってきたdata[].details[].idを次の呼び出しのrenew_target_idに指定します。\n- 同じ取引が別の操作で書き換えられた場合は409エラーが返ります。何も保存されていないので、取引を取得し直してから、もう一度呼んでください。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "取引ID",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/dealRenewsBulkCreateParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "作成した＋更新",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dealRenewsBulkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "クライアントエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/badRequestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/unauthorizedError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未認可",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/forbiddenError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "リソースが存在しない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/badRequestNotFoundError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "リソース競合",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/conflictError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "サーバーエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/internalServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "現在の会計年度がない、年度締め中、年度巻き戻し中のいずれか",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/serviceUnavailableError"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Renews"
+        ]
+      }
+    },
+    "/api/1/deals/{id}/renews/bulk_update": {
+      "put": {
+        "operationId": "bulk_update_deal_renews",
+        "summary": "取引（収入・支出）の+更新の一括更新",
+        "description": "同じ取引の＋更新をまとめて更新します。振替先の行の内容を置き換えます。＋更新日と金額は変えられません。\n\n### 制約\n- renewsは1〜200件です。同じIDを重複して指定できません。\n- 振替先の行（renews[].details）は、リクエスト全体の合計で200本までです。\n- 取引の取得（GET /api/1/deals/{id}）のrenews[].renew_target_typeがaccrualの＋更新（決済の＋更新）は、指定できません。\n\n### 注意点\n- 更新できない＋更新が含まれていた場合、全件失敗となります。\n- 置き換えのため、変えない項目も今の値を送ります。省略した任意の項目は未設定になります。ただし、取引先は作成元の行の取引先を引き継ぎ、消費税額は税区分から計算し直します。\n- 任意の項目はnullを送っても、省略したときと同じに扱います。\n- 取引先を省略した行の作成元の行（1回目の振替先の行）も同じリクエストで更新するときは、更新後の取引先を引き継ぎます。\n- 2回目がある1回目の振替先の行を更新すると、その2回目の逆仕訳の行（1回目を打ち消す行）の勘定科目・税区分・取引先・品目・部門・セグメント・メモタグも同じ内容に揃います。逆仕訳の行の消費税額は、更新後の税区分と、2回目の振替額から計算し直します。2回目の振替先の行は変わりません。\n- renewsの並び順は結果に影響しません。1回目と2回目を同じリクエストに入れると、2回目から順に更新します。\n- 同じ取引が別の操作で書き換えられた場合は409エラーが返ります。何も保存されていないので、取引を取得し直してから、もう一度呼んでください。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "取引ID",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/dealRenewsBulkUpdateParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新後の＋更新",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dealRenewsBulkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "クライアントエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/badRequestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/unauthorizedError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未認可",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/forbiddenError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "リソースが存在しない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/badRequestNotFoundError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "リソース競合",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/conflictError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "サーバーエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/internalServerError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "現在の会計年度がない、年度締め中、年度巻き戻し中のいずれか",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/serviceUnavailableError"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Renews"
+        ]
+      }
+    },
+    "/api/1/deals/{id}/renews/bulk_delete": {
+      "post": {
+        "operationId": "bulk_delete_deal_renews",
+        "summary": "取引（収入・支出）の+更新の一括削除",
+        "description": "同じ取引の＋更新をまとめて削除します。指定した＋更新を作成元にした2回目以降も、一緒に削除されます。\n\n### 制約\n- renew_idsは1〜200件です。同じIDを重複して指定できません。\n- 取引の取得（GET /api/1/deals/{id}）のrenews[].renew_target_typeがaccrualの＋更新（決済の＋更新）は、指定できません。\n\n### 注意点\n- 削除できない＋更新が含まれていた場合、全件失敗となります。\n- 一緒に削除される2回目以降は、応答では分かりません。削除の前に、取引の取得（GET /api/1/deals/{id}）のrenews[]で確かめられます（削除する＋更新の明細行のIDをrenew_target_idに持つものが、その2回目です）。\n- 同じ取引が別の操作で書き換えられた場合は409エラーが返ります。何も保存されていないので、取引を取得し直してから、もう一度呼んでください。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "取引ID",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/dealRenewsBulkDeleteParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "削除した"
+          },
+          "400": {
+            "description": "クライアントエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/badRequestError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未認証",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/unauthorizedError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未認可",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/forbiddenError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "リソースが存在しない",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/badRequestNotFoundError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "リソース競合",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/conflictError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "サーバーエラー",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/internalServerError"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Renews"
+        ]
+      }
+    },
     "/api/1/deals/{id}/payments": {
       "post": {
         "tags": [
@@ -46234,6 +46559,490 @@
             }
           }
         }
+      },
+      "dealRenewsBulkCreateParams": {
+        "type": "object",
+        "required": [
+          "company_id",
+          "renew_target_id",
+          "renews"
+        ],
+        "properties": {
+          "company_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "事業所ID",
+            "example": 1
+          },
+          "renew_target_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "作成元の行のID。取引の明細行のIDか、＋更新の明細行のIDを指定する。債権債務行は指定できない",
+            "example": 9001
+          },
+          "renews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/dealRenewsBulkRenewForCreate"
+            },
+            "description": "作成する＋更新（1〜200件）"
+          }
+        },
+        "description": "＋更新一括作成リクエスト",
+        "additionalProperties": false
+      },
+      "dealRenewsBulkUpdateParams": {
+        "type": "object",
+        "required": [
+          "company_id",
+          "renews"
+        ],
+        "properties": {
+          "company_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "事業所ID",
+            "example": 1
+          },
+          "renews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/dealRenewsBulkRenewForUpdate"
+            },
+            "description": "更新する＋更新（1〜200件）"
+          }
+        },
+        "description": "＋更新一括更新リクエスト",
+        "additionalProperties": false
+      },
+      "dealRenewsBulkDeleteParams": {
+        "type": "object",
+        "required": [
+          "company_id",
+          "renew_ids"
+        ],
+        "properties": {
+          "company_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "事業所ID",
+            "example": 1
+          },
+          "renew_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "削除する＋更新のID（1〜200件）",
+            "example": [
+              55001,
+              55002
+            ]
+          }
+        },
+        "description": "＋更新一括削除リクエスト",
+        "additionalProperties": false
+      },
+      "dealRenewsBulkResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/dealRenewsBulkRenew"
+            },
+            "description": "作成・更新した＋更新。リクエストのrenewsと同じ順・同じ件数"
+          }
+        },
+        "description": "＋更新一括作成・一括更新レスポンス",
+        "additionalProperties": false
+      },
+      "dealRenewsBulkRenewForCreate": {
+        "type": "object",
+        "required": [
+          "update_date",
+          "details"
+        ],
+        "properties": {
+          "update_date": {
+            "type": "string",
+            "format": "date",
+            "description": "＋更新日（振替日）。同じ日付を複数指定できる",
+            "example": "2026-05-31"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/dealRenewsBulkRenewDetailForCreate"
+            },
+            "description": "振替先の行（1行以上）"
+          }
+        },
+        "description": "作成する＋更新",
+        "additionalProperties": false
+      },
+      "dealRenewsBulkRenewDetailForCreate": {
+        "type": "object",
+        "required": [
+          "account_item_id",
+          "tax_code",
+          "amount"
+        ],
+        "properties": {
+          "account_item_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "勘定科目ID",
+            "example": 10
+          },
+          "tax_code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "税区分コード",
+            "example": 136
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "金額（税込）。マイナスを指定すると控除行になる。0は指定できない",
+            "example": 10000
+          },
+          "vat": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "消費税額。省略かnullなら、税区分から計算する"
+          },
+          "partner_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "取引先ID。省略・null・0なら、作成元の行の取引先になる"
+          },
+          "item_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "品目ID。0は指定できない"
+          },
+          "section_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "部門ID。省略かnullなら部門未選択になる。0は指定できない"
+          },
+          "segment_1_tag_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "セグメント1タグID。0は指定できない"
+          },
+          "segment_2_tag_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "セグメント2タグID。0は指定できない"
+          },
+          "segment_3_tag_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "セグメント3タグID。0は指定できない"
+          },
+          "tag_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "nullable": true,
+            "description": "メモタグID"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "備考"
+          }
+        },
+        "description": "作成する＋更新の振替先の行",
+        "additionalProperties": false
+      },
+      "dealRenewsBulkRenewForUpdate": {
+        "type": "object",
+        "required": [
+          "id",
+          "details"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "＋更新のID",
+            "example": 55006
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/dealRenewsBulkRenewDetailForUpdate"
+            },
+            "description": "振替先の行。その＋更新が持つ行をすべて指定する（行の追加・削除はできない）"
+          }
+        },
+        "description": "更新する＋更新",
+        "additionalProperties": false
+      },
+      "dealRenewsBulkRenewDetailForUpdate": {
+        "type": "object",
+        "required": [
+          "id",
+          "account_item_id",
+          "tax_code"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "明細行のID。その＋更新が持つ行のIDと過不足なく一致させる",
+            "example": 77006
+          },
+          "account_item_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "勘定科目ID",
+            "example": 10
+          },
+          "tax_code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "税区分コード",
+            "example": 136
+          },
+          "vat": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "消費税額。省略かnullなら、税区分から計算する"
+          },
+          "partner_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "取引先ID。省略・null・0なら、作成元の行の取引先になる"
+          },
+          "item_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "品目ID。0は指定できない"
+          },
+          "section_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "部門ID。省略かnullなら部門未選択になる。0は指定できない"
+          },
+          "segment_1_tag_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "セグメント1タグID。0は指定できない"
+          },
+          "segment_2_tag_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "セグメント2タグID。0は指定できない"
+          },
+          "segment_3_tag_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "セグメント3タグID。0は指定できない"
+          },
+          "tag_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "nullable": true,
+            "description": "メモタグID"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "備考"
+          }
+        },
+        "description": "更新する＋更新の振替先の行",
+        "additionalProperties": false
+      },
+      "dealRenewsBulkRenew": {
+        "type": "object",
+        "required": [
+          "id",
+          "update_date",
+          "renew_target_id",
+          "renew_target_type",
+          "details"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "＋更新のID",
+            "example": 55001
+          },
+          "update_date": {
+            "type": "string",
+            "format": "date",
+            "description": "＋更新日",
+            "example": "2026-05-31"
+          },
+          "renew_target_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "作成元の行のID",
+            "example": 9001
+          },
+          "renew_target_type": {
+            "type": "string",
+            "enum": [
+              "detail",
+              "renew"
+            ],
+            "description": "作成元の種類。detailは取引の明細行（1回目）、renewは＋更新の明細行（2回目以降）",
+            "example": "detail"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/dealRenewsBulkRenewDetail"
+            },
+            "description": "振替先の行。リクエストのdetailsと同じ順"
+          }
+        },
+        "description": "＋更新",
+        "additionalProperties": false
+      },
+      "dealRenewsBulkRenewDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "entry_side",
+          "account_item_id",
+          "tax_code",
+          "amount",
+          "vat",
+          "partner_id",
+          "item_id",
+          "section_id",
+          "segment_1_tag_id",
+          "segment_2_tag_id",
+          "segment_3_tag_id",
+          "tag_ids",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "明細行のID。2回目を作るときのrenew_target_idに使う",
+            "example": 77001
+          },
+          "entry_side": {
+            "type": "string",
+            "enum": [
+              "debit",
+              "credit"
+            ],
+            "description": "貸借。作成元の行と逆なら控除行",
+            "example": "debit"
+          },
+          "account_item_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "勘定科目ID",
+            "example": 10
+          },
+          "tax_code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "税区分コード",
+            "example": 136
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "金額（税込）。0以上。控除行かどうかはentry_sideで表す",
+            "example": 10000
+          },
+          "vat": {
+            "type": "integer",
+            "format": "int64",
+            "description": "消費税額。0以上",
+            "example": 909
+          },
+          "partner_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "取引先ID。未設定ならnull"
+          },
+          "item_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "品目ID。未設定ならnull"
+          },
+          "section_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "部門ID。部門未選択ならnull",
+            "example": 3
+          },
+          "segment_1_tag_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "セグメント1タグID。未設定ならnull"
+          },
+          "segment_2_tag_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "セグメント2タグID。未設定ならnull"
+          },
+          "segment_3_tag_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "セグメント3タグID。未設定ならnull"
+          },
+          "tag_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "メモタグID。無ければ空の配列"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "備考。未設定ならnull"
+          }
+        },
+        "description": "＋更新の振替先の行",
+        "additionalProperties": false
       },
       "expenseApplicationLineTemplateParams": {
         "type": "object",
