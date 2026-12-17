@@ -4512,6 +4512,8 @@ paths:
         </ul>
         <h3>案件・発注の複数紐付けについて</h3>
         <p>仕入は明細(lines)単位で案件(business_id)・発注(purchase_order_id)を紐付けることができます。レスポンスのヘッダーレベルの business / purchase_order_id は明細に紐づくものが単一の場合のみ値が設定され、複数紐づく場合は null になります。</p>
+        <h3>前払金の取崩について</h3>
+        <p>本APIでは、前払金を取り崩すことはできません。前払金を取り崩す仕入は、freee販売の画面から登録してください。</p>
       operationId: create_procurement
       requestBody:
         $ref: '#/components/requestBodies/ProcurementCreateRequest'
@@ -4605,6 +4607,13 @@ paths:
         </li>
         </ul>
         </li>
+        </ul>
+        <h3>前払金を取り崩した仕入について</h3>
+        <p>本APIでは、前払金を取り崩すことはできません。前払金を取り崩していない仕入を更新しても、前払金は取り崩されません。</p>
+        <p>前払金を取り崩した仕入を更新した場合、取崩は次のとおりになります。</p>
+        <ul>
+        <li><p>仕入日・仕入先・支払先・合計金額（lines）のいずれかが変わった場合は、取り崩す金額を計算し直します。取り崩せる前払金が無くなった場合は、取崩がなくなります。</p></li>
+        <li><p>それ以外の項目だけを変更した場合は、取崩は変わりません。</p></li>
         </ul>
       operationId: update_procurement
       parameters:
@@ -7551,12 +7560,14 @@ components:
       nullable: true
       properties:
         id:
+          nullable: true
           type: integer
           format: int64
           maximum: 9223372036854775807
           description: 会計品目タグID
           example: 2001
         name:
+          nullable: true
           type: string
           description: 会計品目タグ名
           example: 印刷物
@@ -7589,12 +7600,14 @@ components:
       nullable: true
       properties:
         id:
+          nullable: true
           type: integer
           format: int64
           maximum: 9223372036854775807
           description: 部門ID
           example: 1001
         name:
+          nullable: true
           type: string
           description: 部門名
           example: 営業部
@@ -13859,6 +13872,16 @@ components:
                   - bad_request
                 messages:
                   - リクエストの形式が不正です。
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProductError'
+          example:
+            status_code: 400
+            errors:
+              - codes:
+                  - bad_request
+                messages:
+                  - リクエストの形式が不正です。
     UnauthorizedErrorResponse:
       description: Unauthorized - アクセストークンが無効
       content:
@@ -13868,6 +13891,17 @@ components:
           example:
             message: ログインをして下さい
             code: invalid_access_token
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProductError'
+          example:
+            status_code: 401
+            errors:
+              - codes:
+                  - company_not_found
+                messages:
+                  - アクセス権限がありません。
+                  - 存在しないかすでに削除された事業所です。
     ForbiddenErrorResponse:
       description: Forbidden - アクセス権限がない
       content:
@@ -13881,10 +13915,30 @@ components:
                   - forbidden
                 messages:
                   - アクセス権限がありません。
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProductError'
+          example:
+            status_code: 403
+            errors:
+              - codes:
+                  - forbidden
+                messages:
+                  - アクセス権限がありません。
     NotFoundErrorResponse:
       description: Not Found - リソースが存在しない
       content:
         application/json:
+          schema:
+            $ref: '#/components/schemas/ProductError'
+          example:
+            status_code: 404
+            errors:
+              - codes:
+                  - not_found
+                messages:
+                  - 指定されたリソースが見つかりませんでした。
+        application/problem+json:
           schema:
             $ref: '#/components/schemas/ProductError'
           example:
@@ -13920,6 +13974,16 @@ components:
                   - internal_server_error
                 messages:
                   - システムエラーが発生しました。
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProductError'
+          example:
+            status_code: 500
+            errors:
+              - codes:
+                  - internal_server_error
+                messages:
+                  - システムエラーが発生しました。
     BusinessCreateResponse:
       description: 案件登録のレスポンス
       content:
@@ -13930,6 +13994,16 @@ components:
       description: Conflict - リソースの競合
       content:
         application/json:
+          schema:
+            $ref: '#/components/schemas/ProductError'
+          example:
+            status_code: 409
+            errors:
+              - codes:
+                  - conflict
+                messages:
+                  - リソースが競合しています。
+        application/problem+json:
           schema:
             $ref: '#/components/schemas/ProductError'
           example:
